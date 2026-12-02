@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b0b0b">
+<title>CMAARKET | Tu mercado digital</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0b0b0b;--panel:#171717;--line:#303030;--red:#c51f2b;--fire:#ed202b;--gold:#c99a3b;--muted:#aaa}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:var(--bg);color:#fff;padding-bottom:84px}
+header{background:#111;padding:16px;border-bottom:1px solid #292929;position:sticky;top:0;z-index:10}
+.header-inner{max-width:1000px;margin:auto}
+.brand{font-size:27px;font-weight:900;letter-spacing:1px}.brand span{color:var(--fire)}
+.tagline{color:#aaa;font-size:11px;margin-top:4px;letter-spacing:1.5px}
+.search{display:flex;margin-top:14px;background:#222;border:1px solid #383838;border-radius:10px;overflow:hidden}
+.search input{width:100%;padding:13px;background:transparent;border:0;outline:none;color:white;margin:0}
+.search button{background:var(--fire);color:white;border:0;padding:0 17px}
+.container{padding:20px 15px;max-width:1000px;margin:auto}
+.hero{background:linear-gradient(120deg,#28090c,#8f1018 62%,#c93416);border:1px solid #9c282d;border-radius:15px;padding:25px 20px;margin-bottom:24px}
+.hero small{color:#f6d8ad;letter-spacing:2px;font-weight:bold}
+.hero h1{font-size:28px;margin:10px 0}.hero p{font-size:13px;color:#ffe5e6;line-height:1.5}
+section{margin-bottom:28px}h2{font-size:19px;margin-bottom:14px}h3{font-size:16px;margin-bottom:10px}
+.categories{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.category{background:#181818;border:1px solid #292929;border-radius:12px;padding:13px 5px;text-align:center;color:white;cursor:pointer}
+.category span{display:block;font-size:24px;margin-bottom:7px}.category p{font-size:12px}
+.category.active{border-color:var(--gold);background:#211b10}
+.products,.stores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.product,.store{background:var(--panel);border:1px solid #292929;border-radius:12px;overflow:hidden;padding:12px;min-width:0}
+.product-image{height:125px;display:flex;align-items:center;justify-content:center;font-size:43px;background:linear-gradient(145deg,#292929,#111);border-radius:8px;margin-bottom:10px;overflow:hidden}
+.product-image img{width:100%;height:100%;object-fit:cover}
+.product h3{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.price{color:#f0bd58;font-weight:bold;font-size:17px;margin-top:7px}
+.seller,.muted{color:#999;font-size:12px;margin-top:6px;line-height:1.45}
+.store strong{font-size:15px;overflow-wrap:anywhere}.category-tag{color:#f0bd58;font-size:12px;margin-top:7px}
+.panel{background:var(--panel);border:1px solid #333;border-radius:14px;padding:17px;margin-bottom:18px}
+input,select,textarea{width:100%;background:#222;color:white;border:1px solid #444;border-radius:8px;padding:13px;margin:7px 0 13px;font-size:14px}
+label{font-size:13px;color:#ccc}.btn{width:100%;background:var(--fire);color:white;border:0;border-radius:8px;padding:13px;font-size:14px;font-weight:bold;margin-top:8px;cursor:pointer}
+.btn.secondary{background:#292929}.btn.small{width:auto;padding:9px 12px}
+.tabs{display:flex;gap:8px;margin-bottom:15px}.tabs button{flex:1}
+.notice{font-size:13px;color:#ccc;line-height:1.5;margin-top:12px}
+.status{padding:12px;background:#242424;border-radius:8px;font-size:13px;margin:12px 0;line-height:1.5;color:#ddd}
+.hidden{display:none!important}
+.empty{grid-column:1/-1;color:#999;font-size:13px;padding:12px;background:#171717;border-radius:9px;line-height:1.5}
+.product-actions{display:flex;gap:7px;margin-top:10px}.product-actions a{display:block;text-decoration:none;text-align:center;background:#242424;color:white;border-radius:7px;padding:9px 5px;font-size:12px;flex:1}
+.product-actions a.contact{background:#176b43}
+nav{position:fixed;bottom:0;left:0;width:100%;background:#111;border-top:1px solid #333;display:flex;justify-content:space-around;padding:10px 3px;z-index:20}
+nav button{background:none;border:0;color:#aaa;font-size:11px;cursor:pointer}
+nav button span{display:block;font-size:20px;margin-bottom:3px}nav button.active{color:var(--gold)}
+@media(min-width:700px){.products,.stores{grid-template-columns:repeat(4,1fr)}.categories{grid-template-columns:repeat(6,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="header-inner">
+ <div class="brand">CM<span>A</span>ARKET</div>
+ <div class="tagline">TU MERCADO DIGITAL</div>
+ <div class="search"><input id="search" placeholder="Busca productos o tiendas..." aria-label="Buscar"><button onclick="applySearch()">⌕</button></div>
+</div></header>
+
+<main class="container">
+<section class="hero">
+ <small>BIENVENIDO A CMAARKET</small>
+ <h1>Compra, vende y descubre.</h1>
+ <p>Un mercado digital para descubrir tiendas y productos de emprendedores salvadoreños.</p>
+</section>
+
+<section>
+ <h2>Explora categorías</h2>
+ <div class="categories" id="categories">
+  <button class="category active" data-category="Todas" onclick="selectCategory('Todas')"><span>✨</span><p>Todo</p></button>
+  <button class="category" data-category="Ropa" onclick="selectCategory('Ropa')"><span>👕</span><p>Ropa</p></button>
+  <button class="category" data-category="Zapatos" onclick="selectCategory('Zapatos')"><span>👟</span><p>Zapatos</p></button>
+  <button class="category" data-category="Comida" onclick="selectCategory('Comida')"><span>🍔</span><p>Comida</p></button>
+  <button class="category" data-category="Accesorios" onclick="selectCategory('Accesorios')"><span>⌚</span><p>Accesorios</p></button>
+  <button class="category" data-category="Belleza" onclick="selectCategory('Belleza')"><span>💄</span><p>Belleza</p></button>
+ </div>
+</section>
+
+<section>
+ <h2>Productos del mercado</h2>
+ <div class="products" id="products"><p class="empty">Cargando productos...</p></div>
+</section>
+
+<section>
+ <h2>Tiendas en CMAARKET</h2>
+ <div class="stores" id="stores"><p class="empty">Cargando tiendas...</p></div>
+</section>
+
+<section id="sellerSection">
+ <h2>Tu negocio en CMAARKET</h2>
+ <div class="panel">
+  <div id="authArea">
+   <h3>Únete como vendedor</h3>
+   <p class="muted">Crea tu cuenta y prepara tu propia tienda.</p>
+   <div class="tabs">
+    <button class="btn" onclick="showAuth('register')">Registrarme</button>
+    <button class="btn secondary" onclick="showAuth('login')">Iniciar sesión</button>
+   </div>
+   <div id="registerForm">
+    <label>Tu nombre</label><input id="regName" placeholder="Nombre completo" autocomplete="name">
+    <label>Correo electrónico</label><input id="regEmail" type="email" placeholder="correo@ejemplo.com" autocomplete="email">
+    <label>Contraseña</label><input id="regPassword" type="password" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+    <button class="btn" onclick="register()">Crear mi cuenta</button>
+   </div>
+   <div id="loginForm" class="hidden">
+    <label>Correo electrónico</label><input id="loginEmail" type="email" placeholder="correo@ejemplo.com" autocomplete="email">
+    <label>Contraseña</label><input id="loginPassword" type="password" placeholder="Tu contraseña" autocomplete="current-password">
+    <button class="btn" onclick="login()">Entrar a mi cuenta</button>
+   </div>
+  </div>
+  <div id="accountArea" class="hidden">
+   <h3>¡Bienvenido a tu cuenta!</h3>
+   <p class="muted" id="userEmail"></p>
+   <div id="createStoreArea">
+    <h3 style="margin-top:20px">Crea tu tienda</h3>
+    <label>Nombre de tu negocio</label><input id="storeName" placeholder="Ej. Moda Bella">
+    <label>Descripción de tu negocio</label><textarea id="storeDescription" placeholder="Cuéntales a tus clientes qué vendes"></textarea>
+    <label>Categoría</label>
+    <select id="storeCategory"><option>Ropa</option><option>Zapatos</option><option>Comida</option><option>Accesorios</option><option>Belleza</option><option>Otros</option></select>
+    <label>Ciudad</label><input id="storeCity" placeholder="Ej. Santa Ana">
+    <label>WhatsApp (con código de país)</label><input id="storeWhatsapp" placeholder="503XXXXXXXX" inputmode="tel">
+    <button class="btn" onclick="createStore()">Crear mi tienda</button>
+   </div>
+   <div id="myStoreArea" class="hidden"><div class="status" id="myStoreInfo"></div></div>
+   <button class="btn secondary" onclick="logout()">Cerrar sesión</button>
+  </div>
+  <div class="status" id="message" aria-live="polite">Conectando con CMAARKET...</div>
+ </div>
+</section>
+</main>
+
+<nav>
+ <button class="active" onclick="goTo('top')"><span>⌂</span>Inicio</button>
+ <button onclick="goTo('products')"><span>🛍️</span>Mercado</button>
+ <button onclick="goTo('stores')"><span>🏪</span>Tiendas</button>
+ <button onclick="goTo('sellerSection')"><span>♙</span>Mi cuenta</button>
+</nav>
+
+<script>
+const SUPABASE_URL = "https://wfmdcprisxisbiljukyi.supabase.co";
+const SUPABASE_KEY = "sb_publishable_9OW7g1CdsF-h1XPzk1dZbg_bySK5yUt";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const message = document.getElementById("message");
+let allStores = [];
+let allProducts = [];
+let activeCategory = "Todas";
+
+function showMessage(text){ message.textContent = text; }
+function escapeHTML(value){
+ return String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function goTo(id){
+ if(id==="top"){window.scrollTo({top:0,behavior:"smooth"});return;}
+ document.getElementById(id)?.scrollIntoView({behavior:"smooth"});
+}
+function showAuth(type){
+ document.getElementById("registerForm").classList.toggle("hidden",type!=="register");
+ document.getElementById("loginForm").classList.toggle("hidden",type!=="login");
+}
+function selectCategory(category){
+ activeCategory=category;
+ document.querySelectorAll(".category").forEach(b=>b.classList.toggle("active",b.dataset.category===category));
+ renderProducts();
+}
+function applySearch(){renderProducts();renderStores();}
+document.getElementById("search").addEventListener("input",applySearch);
+
+async function register(){
+ const name=document.getElementById("regName").value.trim();
+ const email=document.getElementById("regEmail").value.trim();
+ const password=document.getElementById("regPassword").value;
+ if(!name||!email||password.length<8){showMessage("Completa tus datos. La contraseña debe tener al menos 8 caracteres.");return;}
+ showMessage("Creando tu cuenta...");
+ const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:name},emailRedirectTo:window.location.origin}});
+ if(error){showMessage("No se pudo registrar: "+error.message);return;}
+ showMessage(data.session?"¡Cuenta creada! Ya puedes crear tu tienda.":"¡Registro iniciado! Revisa tu correo y confirma tu cuenta antes de iniciar sesión.");
+ if(data.session) await loadAccount();
+}
+async function login(){
+ const email=document.getElementById("loginEmail").value.trim();
+ const password=document.getElementById("loginPassword").value;
+ if(!email||!password){showMessage("Escribe tu correo y contraseña.");return;}
+ showMessage("Iniciando sesión...");
+ const {error}=await db.auth.signInWithPassword({email,password});
+ if(error){showMessage("No se pudo iniciar sesión: "+error.message);return;}
+ showMessage("¡Sesión iniciada!");await loadAccount();
+}
+async function logout(){
+ await db.auth.signOut();showMessage("Has cerrado sesión.");await loadAccount();
+}
+async function loadAccount(){
+ const {data:{session}}=await db.auth.getSession();
+ document.getElementById("authArea").classList.toggle("hidden",!!session);
+ document.getElementById("accountArea").classList.toggle("hidden",!session);
+ if(!session)return;
+ document.getElementById("userEmail").textContent=session.user.email||"";
+ const {data:stores,error}=await db.from("stores").select("*").eq("owner_id",session.user.id).limit(1);
+ if(error){showMessage("Error al cargar tu tienda: "+error.message);return;}
+ if(stores&&stores.length){
+  const s=stores[0];
+  document.getElementById("createStoreArea").classList.add("hidden");
+  document.getElementById("myStoreArea").classList.remove("hidden");
+  document.getElementById("myStoreInfo").textContent="Tu tienda: "+s.name+" | "+(s.category||"Sin categoría")+" | "+(s.city||"El Salvador")+" | Enlace: "+window.location.origin+"/?tienda="+encodeURIComponent(s.slug);
+ }else{
+  document.getElementById("createStoreArea").classList.remove("hidden");
+  document.getElementById("myStoreArea").classList.add("hidden");
+ }
+}
+async function createStore(){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){showMessage("Primero inicia sesión.");return;}
+ const name=document.getElementById("storeName").value.trim();
+ const description=document.getElementById("storeDescription").value.trim();
+ const category=document.getElementById("storeCategory").value;
+ const city=document.getElementById("storeCity").value.trim();
+ const whatsapp=document.getElementById("storeWhatsapp").value.trim().replace(/\D/g,"");
+ if(!name||!city){showMessage("Escribe el nombre de tu negocio y tu ciudad.");return;}
+ const slug=name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Math.random().toString(36).slice(2,7);
+ showMessage("Creando tu tienda...");
+ const {error}=await db.from("stores").insert({owner_id:session.user.id,name,slug,description,category,city,whatsapp});
+ if(error){showMessage("No se pudo crear la tienda: "+error.message);return;}
+ showMessage("¡Tu tienda ya fue creada!");await loadAccount();await loadStores();
+}
+async function loadStores(){
+ const area=document.getElementById("stores");
+ const {data,error}=await db.from("stores").select("id,name,slug,description,category,city,whatsapp").order("created_at",{ascending:false});
+ if(error){area.innerHTML='<p class="empty">No se pudieron cargar las tiendas. Revisa las políticas de lectura de stores en Supabase.</p>';return;}
+ allStores=data||[];renderStores();
+}
+function renderStores(){
+ const area=document.getElementById("stores");
+ const q=document.getElementById("search").value.trim().toLowerCase();
+ const filtered=allStores.filter(s=>(!q||[s.name,s.description,s.category,s.city].join(" ").toLowerCase().includes(q)));
+ if(!filtered.length){area.innerHTML='<p class="empty">Todavía no hay tiendas que coincidan con tu búsqueda.</p>';return;}
+ area.innerHTML=filtered.map(s=>`<article class="store">
+  <strong>${escapeHTML(s.name)}</strong>
+  <p class="category-tag">${escapeHTML(s.category||"Otros")}</p>
+  <p class="muted">📍 ${escapeHTML(s.city||"El Salvador")}</p>
+  <p class="muted">${escapeHTML(s.description||"Conoce esta tienda en CMAARKET.")}</p>
+ </article>`).join("");
+}
+async function loadProducts(){
+ const area=document.getElementById("products");
+ const {data,error}=await db.from("products").select("id,store_id,name,description,price,category,image_url,is_active").order("created_at",{ascending:false}).limit(100);
+ if(error){area.innerHTML='<p class="empty">No se pudieron cargar los productos. Revisa las políticas de lectura de products en Supabase.</p>';return;}
+ allProducts=(data||[]).filter(p=>p.is_active!==false);renderProducts();
+}
+function renderProducts(){
+ const area=document.getElementById("products");
+ const q=document.getElementById("search").value.trim().toLowerCase();
+ const filtered=allProducts.filter(p=>{
+  const store=allStores.find(s=>s.id===p.store_id);
+  const matchesCategory=activeCategory==="Todas"||String(p.category||"").toLowerCase()===activeCategory.toLowerCase();
+  const text=[p.name,p.description,p.category,store?.name,store?.city].join(" ").toLowerCase();
+  return matchesCategory&&(!q||text.includes(q));
+ });
+ if(!filtered.length){area.innerHTML='<p class="empty">Aún no hay productos publicados en esta sección. Cuando los vendedores agreguen productos, aparecerán aquí.</p>';return;}
+ area.innerHTML=filtered.map(p=>{
+  const store=allStores.find(s=>s.id===p.store_id);
+  const image=p.image_url?`<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy" onerror="this.parentElement.textContent='🛍️'">`:"🛍️";
+  const phone=(store?.whatsapp||"").replace(/\D/g,"");
+  const contact=phone?`<a class="contact" href="https://wa.me/${escapeHTML(phone)}?text=${encodeURIComponent("Hola, vi "+p.name+" en CMAARKET y quisiera información.")}" target="_blank" rel="noopener">WhatsApp</a>`:"";
+  return `<article class="product">
+   <div class="product-image">${image}</div>
+   <h3>${escapeHTML(p.name)}</h3>
+   <p class="muted">${escapeHTML(p.description||"")}</p>
+   <div class="price">$${Number(p.price||0).toFixed(2)}</div>
+   <p class="seller">${escapeHTML(store?.name||"Tienda CMAARKET")} · ${escapeHTML(store?.city||"El Salvador")}</p>
+   <div class="product-actions">${contact}</div>
+  </article>`;
+ }).join("");
+}
+async function start(){
+ showMessage("Conectando con CMAARKET...");
+ await loadStores();
+ await loadProducts();
+ await loadAccount();
+ db.auth.onAuthStateChange(()=>{setTimeout(()=>loadAccount(),0);});
+ showMessage("CMAARKET conectado. Explora las tiendas y productos disponibles.");
+}
+start();
+</script>
+</body>
+</html>
